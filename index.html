@@ -59,7 +59,7 @@
   <div class="speed">Speed <input id="spd" type="range" min="0.2" max="2" step="0.1" value="0.5"><span id="spdv"></span></div>
   <input id="scrub" class="scrub" type="range" min="0" value="0">
   <div class="keys">Hold <kbd>Space</kbd> to play, <kbd>&larr;</kbd> <kbd>&rarr;</kbd> (or a clicker) to step, <kbd>P</kbd> to play or pause, <kbd>Home</kbd> to go back to the start, <kbd>1</kbd>&ndash;<kbd>3</kbd> to change view.</div>
-  <div class="src">Measured numbers: results/ray_chunks_summary.csv and results/ray_chunks_n500.csv (16 workers, 30,000 scenarios, node haskell, job 42970, 5 runs each), results/ray_scaling_summary.csv. Boxes and arrows are schematic.</div>
+  <div class="src">Measured numbers: results/ray_chunks_summary.csv and results/ray_chunks_n500.csv (16 workers, 30,000 scenarios, node haskell, job 43847, quiet node, 5 runs each), results/ray_scaling_summary.csv. Boxes and arrows are schematic.</div>
 </main>
 <script>
 const NS = "http://www.w3.org/2000/svg";
@@ -89,7 +89,7 @@ function arrow(g, x1, y1, x2, y2) { g.appendChild(el("line", { x1, y1, x2, y2, s
 /* ---------- View 1: execution model ---------- */
 // 8 tasks, 4 workers. Schematic durations (arbitrary units) chosen so finish order differs from submit order.
 const exSteps = [
-  { cap: "Your script calls ray.init(num_cpus=4). Ray starts 4 worker processes once, before any task, and reuses them. In our jobs this took 3.2 to 5.5 s, timed apart from the sweep.", sub: 0, run: [], done: [], got: false, clock: "ray.init" },
+  { cap: "Your script calls ray.init(num_cpus=4). Ray starts 4 worker processes once, before any task, and reuses them. In our jobs this took 3.2 to 4.2 s, timed apart from the sweep.", sub: 0, run: [], done: [], got: false, clock: "ray.init" },
   { cap: "run_chunk.remote(c) eight times. Each call returns an ObjectRef (a future) at once and the script keeps going. Nothing waits for a compute().", sub: 8, run: [], done: [], got: false, clock: "submit" },
   { cap: "The scheduler hands tasks to free workers as they arrive: tasks 1 to 4 start right away, one per process. Each process has its own GIL, so our Python SEIR loop runs in parallel.", sub: 8, run: [1, 2, 3, 4], done: [], got: false, clock: "run" },
   { cap: "Task 3 finishes first. Its result goes to the object store, in shared memory, and worker 3 is free again: it gets task 5.", sub: 8, run: [1, 2, 5, 4], done: [3], got: false, clock: "run" },
@@ -157,22 +157,22 @@ function drawOrder(st) {
 
 /* ---------- View 3: chunk size (measured) ---------- */
 const CS = [1, 2, 5, 10, 25, 50, 100, 250, 500, 1000];
-const MED = [65.4215, 63.4235, 61.6132, 63.0512, 62.1675, 62.5384, 62.2502, 60.8062, 61.4522, 63.3568];
-const MIN = [64.505, 62.8294, 61.0121, 59.9742, 60.4144, 59.6609, 59.6616, 60.183, 61.1208, 61.1969];
-const MAX = [66.3527, 64.7463, 63.3211, 66.0264, 63.6613, 66.0277, 63.6924, 61.4899, 62.1072, 78.5066];
-const IDEAL = 886.1674681128934 / 16;
+const MED = [60.3853, 58.6206, 57.8922, 57.5078, 56.4178, 59.4369, 59.6266, 60.0588, 64.0683, 60.3871];
+const MIN = [60.0687, 58.1845, 56.9904, 56.3834, 56.278, 57.513, 56.833, 59.3028, 59.4465, 59.915];
+const MAX = [60.9118, 59.274, 58.8698, 58.0828, 62.3411, 59.7945, 59.8849, 61.7695, 67.2269, 64.5634];
+const IDEAL = 897.566750141792 / 16;
 const chunkCaps = [
-  "Chunk size 1: 30,000 tasks of one scenario (29.5 ms each) for 16 workers. Median 65.4 s, the slowest. Its fastest run, 64.5 s, is slower than the median of every other chunk size.",
-  "Chunk size 2: 15,000 tasks. Median 63.4 s. Half the tasks saves 2.0 s: about 0.13 ms per task, our estimate. Dask's was 0.2 ms (Lecture 18).",
-  "Chunk size 5: 6,000 tasks of about 150 ms, above the 100 ms rule of thumb. Median 61.6 s.",
-  "Chunk size 10: 3,000 tasks. Median 63.1 s, but the runs spread from 60.0 to 66.0 s.",
-  "Chunk size 25: 1,200 tasks. Median 62.2 s. (Our scaling runs use 25.)",
-  "Chunk size 50: 600 tasks. Median 62.5 s, runs from 59.7 to 66.0 s.",
-  "Chunk size 100: 300 tasks. Median 62.3 s.",
-  "Chunk size 250: 120 tasks, 7.5 per worker. Median 60.8 s, the lowest, but its bar overlaps its neighbours: no single best size.",
-  "Chunk size 500: 60 tasks, 3.75 per worker. Median 61.5 s.",
-  "Chunk size 1000: 30 tasks for 16 workers, so 2 rounds: 16 tasks, then 14 with 2 workers idle. Median 63.4 s. Two runs took 76.6 and 78.5 s at load 64.3 and 61.5, no higher than the others: the cause was not measured.",
-  "From 5 to 1000 the medians stay between 60.8 and 63.4 s, and every one is at least 5.4 s above perfect speedup (55.4 s). Only one scenario per task is clearly slower.",
+  "Chunk size 1: 30,000 tasks of one scenario (about 30 ms each) for 16 workers. Median 60.4 s, 4.0 s slower than chunk size 25.",
+  "Chunk size 2: 15,000 tasks. Median 58.6 s. Half the tasks saves 1.8 s.",
+  "Chunk size 5: 6,000 tasks of about 150 ms, above the 100 ms rule of thumb (Lecture 18). Median 57.9 s.",
+  "Chunk size 10: 3,000 tasks. Median 57.5 s.",
+  "Chunk size 25: 1,200 tasks. Median 56.4 s, the best: 0.3 s above perfect speedup. Two of the five runs were slower (61.9 and 62.3 s) at the same node load. Our scaling runs use 25.",
+  "Chunk size 50: 600 tasks. Median 59.4 s: the time starts to rise again.",
+  "Chunk size 100: 300 tasks. Median 59.6 s.",
+  "Chunk size 250: 120 tasks, 7.5 per worker. Median 60.1 s.",
+  "Chunk size 500: 60 tasks for 16 workers, so 4 rounds, and in the last one only 12 workers have a task. Median 64.1 s, the worst, and the noisiest (59.4 to 67.2 s).",
+  "Chunk size 1000: 30 tasks for 16 workers, so 2 rounds: 16 tasks, then 14 with 2 workers idle. Median 60.4 s.",
+  "Too small (one scenario per task) costs about 4 s for 28,800 extra tasks, about 0.13 ms per task. Too large leaves workers idle at the end. Best here: chunk size 25, 56.4 s, against 56.1 s for perfect speedup.",
 ];
 function drawChunk(st) {
   const s = svgRoot(1100, 460); const i = Math.min(st.i, 9);
@@ -204,7 +204,7 @@ function drawChunk(st) {
   text(s, (X0 + X1) / 2, Y0 + 40, "scenarios per task (log scale)", { anchor: "middle", fs: 13 });
   text(s, X0 - 40, Y1 - 14, "time (s), median and min–max of 5 runs", { fs: 13 });
   s.appendChild(el("line", { x1: X0, y1: ly(IDEAL), x2: X1, y2: ly(IDEAL), stroke: "#595959", "stroke-dasharray": "3 4" }));
-  text(s, X1, ly(IDEAL) + 18, "perfect speedup 55.4 s", { anchor: "end", fs: 12 });
+  text(s, X1, ly(IDEAL) + 18, "perfect speedup 56.1 s", { anchor: "end", fs: 12 });
   const shown = st.i >= 10 ? 10 : i + 1;
   let path = "";
   for (let k = 0; k < shown; k++) {
@@ -220,7 +220,7 @@ function drawChunk(st) {
 const VIEWS = [
   { key: "Execution model", title: "Who runs the tasks?", sub: "Ray on 4 worker processes, 8 tasks (schematic)", steps: exSteps, draw: drawExec, clock: st => st.clock },
   { key: "Result order", title: "In what order do results come back?", sub: "4 tasks that finish out of order (schematic); the test is real: tests/test_backends.py", steps: ordSteps, draw: drawOrder, clock: st => st.got ? "ray.get" : `${st.fin} of 4 done` },
-  { key: "Chunk size", title: "What does the size of a task cost?", sub: "30,000 scenarios, 16 workers, node haskell, job 42970: measured", steps: chunkCaps.map((c, i) => ({ cap: c, i })), draw: drawChunk, clock: st => st.i < 10 ? `${MED[st.i].toFixed(1)} s` : "60.8–63.4 s" },
+  { key: "Chunk size", title: "What does the size of a task cost?", sub: "30,000 scenarios, 16 workers, node haskell, job 43847: measured", steps: chunkCaps.map((c, i) => ({ cap: c, i })), draw: drawChunk, clock: st => st.i < 10 ? `${MED[st.i].toFixed(1)} s` : "best 56.4 s" },
 ];
 
 let v = 0, k = 0, timer = null;
