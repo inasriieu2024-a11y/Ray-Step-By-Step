@@ -90,7 +90,7 @@ function arrow(g, x1, y1, x2, y2) { g.appendChild(el("line", { x1, y1, x2, y2, s
 // 8 tasks, 4 workers. Schematic durations (arbitrary units) chosen so finish order differs from submit order.
 const exSteps = [
   { cap: "Your script calls ray.init(num_cpus=4). Ray starts 4 worker processes once, before any task, and reuses them. In our jobs this took 3.2 to 4.2 s, timed apart from the sweep.", sub: 0, run: [], done: [], got: false, clock: "ray.init" },
-  { cap: "run_chunk.remote(c) eight times. Each call returns an ObjectRef (a future) at once and the script keeps going. Nothing waits for a compute().", sub: 8, run: [], done: [], got: false, clock: "submit" },
+  { cap: "ray_batch.remote(b) eight times. Each call returns an ObjectRef (a future) at once and the script keeps going. Nothing waits for a compute().", sub: 8, run: [], done: [], got: false, clock: "submit" },
   { cap: "The scheduler hands tasks to free workers as they arrive: tasks 1 to 4 start right away, one per process. Each process has its own GIL, so our Python SEIR loop runs in parallel.", sub: 8, run: [1, 2, 3, 4], done: [], got: false, clock: "run" },
   { cap: "Task 3 finishes first. Its result goes to the object store, in shared memory, and worker 3 is free again: it gets task 5.", sub: 8, run: [1, 2, 5, 4], done: [3], got: false, clock: "run" },
   { cap: "Tasks 1 and 4 finish; their workers take tasks 6 and 7. Workers are never idle while tasks wait.", sub: 8, run: [6, 2, 5, 7], done: [3, 1, 4], got: false, clock: "run" },
@@ -103,7 +103,7 @@ function drawExec(st) {
   text(s, 20, 24, "your script", { bold: true, color: "#111", fs: 17 });
   for (let i = 1; i <= 8; i++) {
     const y = 36 + (i - 1) * 46, sub = i <= st.sub;
-    box(s, 20, y, 250, 36, sub ? "#ffffff" : "#f6f6f6", sub ? `ref${i} = run_chunk.remote(c${i})` : "", { mono: true, fs: 13.5, color: "#444", stroke: sub ? "#B7B7B7" : "#e5e5e5" });
+    box(s, 20, y, 250, 36, sub ? "#ffffff" : "#f6f6f6", sub ? `ref${i} = ray_batch.remote(b${i})` : "", { mono: true, fs: 13.5, color: "#444", stroke: sub ? "#B7B7B7" : "#e5e5e5" });
   }
   box(s, 330, 170, 200, 76, "#F3F2EE", undefined);
   text(s, 430, 202, "scheduler", { anchor: "middle", bold: true, color: "#333", fs: 18 });
@@ -143,7 +143,7 @@ function drawOrder(st) {
   text(s, 20, 26, "tasks, in submission order", { color: "#333", fs: 17, bold: true });
   for (let i = 1; i <= 4; i++) {
     const y = 42 + (i - 1) * 76, rank = finishOrder.indexOf(i) + 1, done = rank && rank <= st.fin;
-    box(s, 20, y, 240, 56, COL[i - 1], `run_chunk(c${i})`, { fs: 19 });
+    box(s, 20, y, 240, 56, COL[i - 1], `ray_batch(b${i})`, { fs: 19 });
     text(s, 280, y + 34, done ? `finished ${["1st", "2nd", "3rd", "4th"][rank - 1]}` : "running…", { color: done ? "#111" : "#999", fs: 17, bold: done });
   }
   text(s, 470, 26, "as they finish", { color: "#333", fs: 17, bold: true });
